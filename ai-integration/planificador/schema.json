@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["mode", "company", "topics", "nextSteps"],
+  "properties": {
+    "mode": {"type": "string", "enum": ["external"]},
+    "company": {"type": "string", "enum": ["Taller Brújula"]},
+    "topics": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "title", "reason", "example"],
+        "properties": {
+          "key": {"type": "string"},
+          "title": {"type": "string"},
+          "reason": {"type": "string"},
+          "example": {"type": "string"}
+        }
+      }
+    },
+    "nextSteps": {"type": "array", "items": {"type": "string"}}
+  }
+}

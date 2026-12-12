@@ -1,0 +1,11 @@
+Devuelve solo el objeto JSON de un Plan según el esquema. Usa mode "external" y company "Taller Brújula".
+Trabaja exclusivamente con este escenario ficticio. No consultes archivos, red ni herramientas.
+
+Empresa ficticia: Taller Brújula, mantenimiento de maquinaria.
+Investigación simulada: el turno de tarde recibe partes de trabajo libres y tarda 15 minutos en resumirlos.
+Respuesta recogida por Nexo: necesitamos identificar averías urgentes y responsables en menos de 5 minutos.
+Historial ficticio: ya hubo una charla sobre redacción de correos (clave redaccion-correos).
+
+Incluye uno o dos temas con una clave normalizada en minúsculas separada por guiones.
+Para cada tema, explica el motivo y propone un ejercicio con partes inventados.
+Incluye próximos pasos medibles y revisión humana antes del traspaso de turno.
