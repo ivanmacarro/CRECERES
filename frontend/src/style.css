@@ -24,6 +24,10 @@ textarea {
   font: inherit;
 }
 
+button {
+  touch-action: manipulation;
+}
+
 .app-shell {
   min-height: 100vh;
   color: #fff;
@@ -65,10 +69,11 @@ textarea {
 }
 
 .landing-cards {
-  display: flex;
-  width: min(100%, 390px);
-  flex-direction: column;
-  gap: 2rem;
+  display: grid;
+  width: 100%;
+  max-width: 895px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
 }
 
 .landing-card {
@@ -82,6 +87,7 @@ textarea {
   background: rgba(235, 239, 255, 0.17);
   box-shadow: 0 14px 34px rgba(8, 13, 33, 0.28);
   text-align: center;
+  transition: background-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
 }
 
 .landing-card h2 {
@@ -109,15 +115,17 @@ textarea {
   color: #fff;
   font-size: 1rem;
   font-weight: 600;
-  transition: background-color 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+  transition: background-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
 }
 
-.app-button:hover:not(:disabled),
-.app-button:focus-visible:not(:disabled) {
-  border-color: #fff;
-  background: #ee9200;
-  color: #fff;
-  transform: translateY(-1px);
+.app-button:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+
+.app-button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.97);
+  box-shadow: 0 2px 6px rgba(10, 14, 33, 0.24);
 }
 
 .app-button:disabled {
@@ -125,6 +133,89 @@ textarea {
   background: rgba(255, 164, 20, 0.48);
   color: rgba(255, 255, 255, 0.82);
   box-shadow: none;
+  cursor: not-allowed;
+}
+
+.button-spinner {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  margin-right: 0.45em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: button-spin 650ms linear infinite;
+  vertical-align: -0.08em;
+}
+
+@keyframes button-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.text-button {
+  transition: color 140ms ease, transform 140ms ease;
+}
+
+.text-button:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #ffc15a;
+  outline-offset: 4px;
+}
+
+.text-button:active {
+  transform: scale(0.96);
+}
+
+.research-details summary {
+  transition: color 140ms ease;
+}
+
+.app-alert {
+  animation: alert-enter 180ms ease-out both;
+}
+
+@keyframes alert-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-card:hover {
+    transform: translateY(-4px);
+    background: rgba(235, 239, 255, 0.21);
+    box-shadow: 0 20px 40px rgba(8, 13, 33, 0.34);
+  }
+
+  .app-button:hover:not(:disabled) {
+    border-color: #fff;
+    background: #ee9200;
+    color: #fff;
+    transform: translateY(-2px);
+    box-shadow: 0 9px 18px rgba(10, 14, 33, 0.3);
+  }
+
+  .app-button:active:hover:not(:disabled) {
+    transform: translateY(1px) scale(0.97);
+    box-shadow: 0 2px 6px rgba(10, 14, 33, 0.24);
+  }
+
+  .text-button:hover {
+    color: #ffc15a;
+    transform: translateX(2px);
+  }
+
+  .research-details summary:hover {
+    color: #ffc15a;
+  }
 }
 
 .app-button.btn-outline-primary {
@@ -162,11 +253,6 @@ textarea {
   font-size: 0.95rem;
   text-decoration: underline;
   text-underline-offset: 0.2em;
-}
-
-.text-button:hover,
-.text-button:focus-visible {
-  color: #ffc15a;
 }
 
 .page-title {
@@ -228,6 +314,7 @@ textarea {
   background: rgba(255, 255, 255, 0.94);
   color: #18213f;
   font-weight: 400;
+  transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
 }
 
 .form-field textarea.form-control {
@@ -393,9 +480,21 @@ textarea {
     gap: 3rem;
   }
 
+  .landing-cards {
+    display: flex;
+    width: min(100%, 390px);
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
   .landing-card {
     min-height: 390px;
     padding: 1.6rem 1.1rem 1.25rem;
+  }
+
+  .landing-button {
+    min-height: 70px;
+    font-size: clamp(1.5rem, 5vw, 2rem);
   }
 
   .page-header {
@@ -425,6 +524,17 @@ textarea {
   .app-shell {
     background: #fff;
     color: #111;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   body * {

@@ -67,6 +67,7 @@ export default function App() {
   const [speaker, setSpeaker] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState('');
   const [saved, setSaved] = useState(false);
   const [lockedBrief, setLockedBrief] = useState(null);
 
@@ -82,8 +83,9 @@ export default function App() {
     return () => window.removeEventListener('hashchange', syncPage);
   }, []);
 
-  async function run(action) {
+  async function run(action, label) {
     setBusy(true);
+    setBusyAction(label);
     setMessage('');
     try {
       await action();
@@ -91,6 +93,7 @@ export default function App() {
       setMessage(error.message);
     } finally {
       setBusy(false);
+      setBusyAction('');
     }
   }
 
@@ -153,14 +156,17 @@ export default function App() {
   }
 
   function actionButton(label, action, { primary = false, disabled = false } = {}) {
+    const isBusy = busyAction === label;
     return (
       <button
         type="button"
         className={`btn app-button ${primary ? 'btn-primary' : 'btn-outline-primary'}`}
         disabled={busy || disabled}
-        onClick={() => run(action)}
+        aria-busy={isBusy}
+        onClick={() => run(action, label)}
       >
-        {label}
+        {isBusy && <span className="button-spinner" aria-hidden="true" />}
+        {isBusy ? `${label}…` : label}
       </button>
     );
   }
