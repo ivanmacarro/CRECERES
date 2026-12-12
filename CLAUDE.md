@@ -1,0 +1,1 @@
+Lee AGENTS.md, README.md, docs/CONTRATOS.md y docs/EQUIPO.md. Aplica sus reglas. No alteres contratos ni archivos ajenos sin coordinación.

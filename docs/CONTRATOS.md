@@ -1,7 +1,9 @@
-# Contratos del MVP
-POST /api/research: {company, sector, website, need, minutes} -> {facts:[{text,source}], hypotheses:[string], questions:[{id,text}], mode}.
-POST /api/plan: {company, sector, website, need, minutes, research, answers:{id:string}} -> {company, objectives:[string], blocks:[{topic,minutes,example,question,activity}], next_steps:[string], mode}. Las duraciones suman minutes. Las preguntas conservan identificadores únicos. No se admiten respuestas de IDs desconocidos. 
-POST /api/schedule: {company, topic, speaker, start, end} (ISO 8601 con offset) -> avisos de repetición o conflicto; rechaza conflicto de horario del ponente. Intervalos contiguos no se solapan. 
-POST /api/pdf: recibe plan y devuelve application/pdf. 
-Modo demo determinista; modo real opcional. Fuentes públicas verificables, sin confundir hipótesis con hechos. La revisión humana precede a la publicación. 
-Criterio demo: elegir empresa ficticia, generar preguntas, completar respuestas, generar guion, exportar PDF, detectar un conflicto de agenda. No confundir repetición de tema con conflicto horario. 
+# API REST /api
+POST /research/prompt: Brief {company,sector,website,context} -> {prompt}
+POST /research/demo: Brief -> Research {mode,facts:[{text,source}],hypotheses:[string],questions:[{id,text}]}
+POST /plan/prompt: Input {brief,research,answers:{id:string}} -> {prompt}; incluye historial.
+POST /plan/demo: Input -> Plan {mode,company,topics:[{key,title,reason,example}],nextSteps:[string]}
+POST /plan/review: Plan -> {overlaps:[{key,title,previousSpeaker,previousTitle}]}.
+POST /history: {plan,speaker} -> {saved:true}; guardar solo después de revisión humana.
+GET /history?company=... -> [{company,speaker,key,title}].
+mode: demo o external (resultado externo, fuentes declaradas no verificadas por backend). Para importaciones, el frontend analiza JSON y valida forma básica; backend valida al pedir plan y revisar. La clave key es etiqueta temática normalizada (ej. automatizacion-documentos), usar la misma en sesiones previas. Coincidencia exacta de clave, no detección semántica garantizada; el segundo agente recibe historial para sugerir títulos no redundantes. PDF por impresión del esquema revisado. No almacenar respuestas reales.

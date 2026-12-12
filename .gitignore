@@ -1,6 +1,9 @@
+node_modules/
+dist/
+target/
+.idea/
+.vscode/
 .env
-.venv/
-__pycache__/
-.pytest_cache/
-*.db
-*.pdf
+.env.*
+!.env.example
+*.log

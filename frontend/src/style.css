@@ -1,0 +1,1 @@
+@media print{body *{visibility:hidden}#printable,#printable *{visibility:visible}#printable{position:absolute;left:0;top:0;width:100%;padding:1rem}#printable article{break-inside:avoid}}
