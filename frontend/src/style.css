@@ -347,6 +347,15 @@ button {
   background: rgba(17, 26, 54, 0.2);
 }
 
+.pdf-export-only {
+  display: none;
+}
+
+.form-control[type="file"] {
+  padding: 0.55rem;
+  cursor: pointer;
+}
+
 .privacy-note {
   margin: 0.75rem 0 0;
   color: rgba(255, 255, 255, 0.78) !important;
@@ -526,28 +535,20 @@ button {
     color: #111;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      scroll-behavior: auto !important;
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-    }
-  }
-
   body * {
     visibility: hidden;
   }
 
   #printable,
-  #printable * {
+  #printable *,
+  #consultant-printable,
+  #consultant-printable * {
     visibility: visible;
     color: #111 !important;
   }
 
-  #printable {
+  #printable,
+  #consultant-printable {
     position: absolute;
     top: 0;
     left: 0;
@@ -556,7 +557,37 @@ button {
     background: #fff;
   }
 
-  #printable article {
+  #printable article,
+  #consultant-printable article {
     break-inside: avoid;
+  }
+
+  .pdf-export-only {
+    display: block;
+    break-before: page;
+    page-break-before: always;
+  }
+
+  .pdf-import-data {
+    overflow-wrap: anywhere;
+    word-break: break-all;
+    font-family: monospace;
+    font-size: 5pt;
+    line-height: 1.15;
+  }
+
+  .pdf-import-data span {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

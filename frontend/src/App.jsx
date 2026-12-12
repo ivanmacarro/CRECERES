@@ -2,6 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { post } from './api.js';
 
 const pages = ['inicio', 'consultor', 'analista'];
+const consultationFormat = 'creceres-consultation';
+const dataStartMarker = 'CRECERES_DATA_START';
+const dataEndMarker = 'CRECERES_DATA_END';
 
 function isText(value) {
   return typeof value === 'string' && value.trim().length > 0;
@@ -48,6 +51,88 @@ function validatePlan(plan, company) {
   }
 }
 
+function validateConsultation(consultation) {
+  if (
+    !consultation ||
+    consultation.format !== consultationFormat ||
+    consultation.version !== 1 ||
+    !consultation.brief ||
+    !consultation.research ||
+    !consultation.answers
+  ) {
+    throw Error('El PDF no contiene una consulta exportada por CRECERES Consultor');
+  }
+
+  validateBrief(consultation.brief);
+  validateResearch(consultation.research);
+
+  const questionIds = consultation.research.questions.map((question) => question.id);
+  const answerIds = Object.keys(consultation.answers);
+  if (
+    answerIds.length !== questionIds.length ||
+    questionIds.some((id) => !isText(consultation.answers[id])) ||
+    answerIds.some((id) => !questionIds.includes(id))
+  ) {
+    throw Error('La consulta del PDF no contiene todas las respuestas requeridas');
+  }
+}
+
+function encodeConsultation(consultation) {
+  const bytes = new TextEncoder().encode(JSON.stringify(consultation));
+  let binary = '';
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+  }
+  return btoa(binary);
+}
+
+async function readConsultationPdf(file) {
+  if (!file || (!file.name.toLowerCase().endsWith('.pdf') && file.type !== 'application/pdf')) {
+    throw Error('Selecciona un archivo PDF');
+  }
+  if (file.size === 0 || file.size > 20 * 1024 * 1024) {
+    throw Error('El PDF está vacío o supera el límite de 20 MB');
+  }
+
+  const [pdfjs, workerModule] = await Promise.all([
+    import('pdfjs-dist'),
+    import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+  ]);
+  pdfjs.GlobalWorkerOptions.workerSrc = workerModule.default;
+  const loadingTask = pdfjs.getDocument({ data: await file.arrayBuffer() });
+  try {
+    const pdf = await loadingTask.promise;
+    const pageTexts = [];
+    for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+      const page = await pdf.getPage(pageNumber);
+      const content = await page.getTextContent();
+      pageTexts.push(content.items.map((item) => ('str' in item ? item.str : '')).join(''));
+    }
+
+    const text = pageTexts.join('');
+    const start = text.indexOf(dataStartMarker);
+    const end = text.indexOf(dataEndMarker, start + dataStartMarker.length);
+    if (start === -1 || end === -1) {
+      throw Error('No se encontró la ficha importable. Usa un PDF exportado desde Consultor.');
+    }
+
+    const encoded = text
+      .slice(start + dataStartMarker.length, end)
+      .replace(/\s/g, '');
+    if (!encoded || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      throw Error('Los datos de importación del PDF están dañados');
+    }
+
+    const binary = atob(encoded);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    const consultation = JSON.parse(new TextDecoder().decode(bytes));
+    validateConsultation(consultation);
+    return consultation;
+  } finally {
+    await loadingTask.destroy();
+  }
+}
+
 function currentPage() {
   const hash = window.location.hash.slice(1);
   return pages.includes(hash) ? hash : 'inicio';
@@ -70,6 +155,7 @@ export default function App() {
   const [busyAction, setBusyAction] = useState('');
   const [saved, setSaved] = useState(false);
   const [lockedBrief, setLockedBrief] = useState(null);
+  const [consultationSource, setConsultationSource] = useState('');
 
   const interviewComplete = Boolean(
     research &&
@@ -124,6 +210,7 @@ export default function App() {
     setPrompt1('');
     setRaw1('');
     setSpeaker('');
+    setConsultationSource('');
     clearPlan();
   }
 
@@ -134,7 +221,26 @@ export default function App() {
     setAnswers({});
     setLockedBrief({ ...brief });
     setSpeaker('');
+    setConsultationSource('Consulta actual');
     clearPlan();
+  }
+
+  async function importConsultationFile(file) {
+    const consultation = await readConsultationPdf(file);
+    setBrief(consultation.brief);
+    setResearch(consultation.research);
+    setAnswers(consultation.answers);
+    setLockedBrief(consultation.brief);
+    setSpeaker('');
+    setPrompt1('');
+    setRaw1('');
+    setRaw2('');
+    setPrompt2('');
+    setOverlaps([]);
+    setPlan(null);
+    setSaved(false);
+    setConsultationSource(file.name);
+    setMessage(`Consulta de ${consultation.brief.company} importada desde el PDF`);
   }
 
   function buildInput() {
@@ -206,13 +312,23 @@ export default function App() {
   }
 
   function renderConsultor() {
+    const consultationPayload = interviewComplete
+      ? encodeConsultation({
+        format: consultationFormat,
+        version: 1,
+        brief: lockedBrief,
+        research,
+        answers,
+      })
+      : '';
+
     return (
       <>
         <header className="page-header">
           <button type="button" className="text-button" onClick={() => navigate('inicio')}>
             ← Inicio
           </button>
-          <span className="page-mark">CRECERES</span>
+            <span className="page-mark">CRECERES</span>
           <button type="button" className="text-button" onClick={() => navigate('analista')}>
             Analista →
           </button>
@@ -299,6 +415,42 @@ export default function App() {
             </button>
           </section>
         )}
+
+        {interviewComplete && (
+          <section className="glass-panel">
+            <div id="consultant-printable">
+              <h2>Ficha de consulta · {lockedBrief.company}</h2>
+              <p><strong>Sector:</strong> {lockedBrief.sector}</p>
+              {lockedBrief.website && <p><strong>Web:</strong> {lockedBrief.website}</p>}
+              {lockedBrief.context && <p><strong>Contexto:</strong> {lockedBrief.context}</p>}
+              <p><strong>Modo:</strong> {research.mode === 'demo' ? 'Simulación' : 'Resultado externo · revisar fuentes'}</p>
+              <h3>Investigación</h3>
+              <ul>
+                {research.facts.map((fact, index) => <li key={index}>{fact.text} — {fact.source}</li>)}
+                {research.hypotheses.map((hypothesis, index) => <li key={`h${index}`}>Hipótesis: {hypothesis}</li>)}
+              </ul>
+              <h3>Respuestas de la entrevista</h3>
+              {research.questions.map((question) => (
+                <p key={question.id}><strong>{question.text}</strong><br />{answers[question.id]}</p>
+              ))}
+              <div className="pdf-export-only">
+                <h3>Datos para importar en Analista</h3>
+                <p>No edites el bloque entre las marcas de importación.</p>
+                <div className="pdf-import-data">
+                  <span>{dataStartMarker}</span>
+                  <span>{consultationPayload}</span>
+                  <span>{dataEndMarker}</span>
+                </div>
+              </div>
+            </div>
+            <p className="privacy-note">
+              El PDF incluye las respuestas y la investigación. Guárdalo de forma segura si contiene información sensible.
+            </p>
+            <button type="button" className="btn btn-primary app-button" onClick={() => window.print()}>
+              Exportar ficha PDF / imprimir
+            </button>
+          </section>
+        )}
       </>
     );
   }
@@ -324,12 +476,35 @@ export default function App() {
           Convierte las respuestas en un esquema práctico y revisa posibles temas repetidos antes de guardarlo.
         </p>
 
+        <section className="glass-panel">
+          <h2>Importar consulta anterior</h2>
+          <p>Selecciona un PDF exportado desde Consultor. No necesitas repetir la consulta.</p>
+          <label className="form-field" htmlFor="consultation-pdf">
+            Ficha de Consultor en PDF
+            <input
+              id="consultation-pdf"
+              className="form-control"
+              type="file"
+              accept="application/pdf,.pdf"
+              disabled={busy}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file) run(() => importConsultationFile(file), 'Importando PDF');
+              }}
+            />
+          </label>
+          {consultationSource && (
+            <p className="privacy-note">Consulta cargada desde: {consultationSource}</p>
+          )}
+        </section>
+
         {!research ? (
           <section className="glass-panel empty-state">
-            <h2>Primero, conoce la necesidad</h2>
-            <p>Completa la investigación y la entrevista en Consultor para preparar un esquema personalizado.</p>
+            <h2>Prepara un esquema personalizado</h2>
+            <p>Importa una ficha PDF anterior o comienza una consulta nueva para recoger las respuestas del cliente.</p>
             <button type="button" className="btn btn-primary app-button" onClick={() => navigate('consultor')}>
-              Ir a Consultor
+              Iniciar en Consultor
             </button>
           </section>
         ) : (
