@@ -35,6 +35,11 @@ class AgentsTest {
   assertTrue(prompt.contains("automatizacion-documentos"));
   assertTrue(prompt.contains(om.writeValueAsString(b.company())));
  }
+ @Test void apiRejectsKeysRepeatedAfterNormalization(){
+  var store=new HistoryStore();var api=new Api(new ResearchService(om),new PlanService(om,store),store);
+  var p=new Plan("external","Emp",List.of(new Topic("Automatización Documentos","a","r","e"),new Topic("automatizacion-documentos","b","r","e")),List.of());
+  assertThrows(org.springframework.web.server.ResponseStatusException.class,()->api.review(p));
+ }
  @Test void keyNormalization(){
   assertEquals("automatizacion-documentos",PlanService.key(" Automatización_Documentos "));
   assertEquals("",PlanService.key(null));

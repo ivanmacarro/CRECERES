@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { post } from './api.js';
+import { post, parseAgentJson } from './api.js';
 
 const pages = ['inicio', 'consultor', 'analista'];
 
@@ -244,7 +244,7 @@ export default function App() {
           {prompt1 && (
             <div className="prompt-box">
               <label className="form-field">
-                Prompt para Copilot o Claude
+                Prompt para Claude Code o Codex
                 <textarea className="form-control" rows="7" readOnly value={prompt1} />
               </label>
               {actionButton('Copiar prompt', () => navigator.clipboard.writeText(prompt1))}
@@ -254,7 +254,7 @@ export default function App() {
             Pegar JSON del consultor
             <textarea className="form-control" rows="4" value={raw1} onChange={(event) => setRaw1(event.target.value)} />
           </label>
-          {actionButton('Importar investigación', async () => acceptResearch(JSON.parse(raw1)))}
+          {actionButton('Importar investigación', async () => acceptResearch(parseAgentJson(raw1)))}
           <p className="privacy-note">
             No incluyas información confidencial al copiar datos a una herramienta externa.
           </p>
@@ -355,7 +355,7 @@ export default function App() {
               {prompt2 && (
                 <div className="prompt-box">
                   <label className="form-field">
-                    Prompt para Copilot o Claude
+                    Prompt para Claude Code o Codex
                     <textarea className="form-control" rows="7" readOnly value={prompt2} />
                   </label>
                   {actionButton('Copiar prompt', () => navigator.clipboard.writeText(prompt2))}
@@ -375,7 +375,7 @@ export default function App() {
               </label>
               {actionButton('Importar esquema', async () => {
                 buildInput();
-                await acceptPlan(JSON.parse(raw2));
+                await acceptPlan(parseAgentJson(raw2));
               }, { disabled: !interviewComplete })}
             </section>
 
@@ -416,10 +416,8 @@ export default function App() {
                   <input
                     className="form-control"
                     value={speaker}
-                    onChange={(event) => {
-                      setSpeaker(event.target.value);
-                      setSaved(false);
-                    }}
+                    disabled={saved}
+                    onChange={(event) => setSpeaker(event.target.value)}
                   />
                 </label>
                 <div className="action-row">

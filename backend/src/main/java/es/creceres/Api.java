@@ -2,7 +2,6 @@ package es.creceres;
 
 import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -78,7 +77,8 @@ public class Api {
         for (Topic topic : result.topics()) {
             require(topic != null && text(topic.key()) && text(topic.title())
                     && text(topic.reason()) && text(topic.example()), "Hay un tema incompleto");
-            require(keys.add(topic.key().strip().toLowerCase(Locale.ROOT)), "Hay claves de tema repetidas");
+            String key = PlanService.key(topic.key());
+            require(!key.isEmpty() && keys.add(key), "Hay claves de tema repetidas o no válidas");
         }
     }
 
